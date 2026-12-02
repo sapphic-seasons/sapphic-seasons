@@ -107,7 +107,17 @@ label{font-size:.88rem;font-weight:600;display:block;margin-bottom:6px}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .kpi{background:rgba(255,255,255,.08);padding:14px;border-radius:10px}
 .kpi b{display:block;font-size:1.05rem}
-.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cal-nav h3{margin:0}
+.cal-nav-btns{display:flex;gap:6px;align-items:center;flex:none}
+.cal-nav-btn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:1.15rem;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.cal-nav-btn:hover{border-color:var(--sage);color:var(--sage)}
+.cal-today-btn{padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:600;font-size:.85rem;cursor:pointer}
+.cal-today-btn:hover{border-color:var(--sage);color:var(--sage)}
+.cal-dow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px}
+.cal-dow span{text-align:center;font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.cal-summary{margin-top:12px;background:var(--sage-light);border:1px solid color-mix(in srgb,var(--sage) 30%, var(--line));border-radius:10px;padding:11px 14px;font-size:.93rem}
 .day{aspect-ratio:1;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;font-size:.88rem;background:var(--surface)}
 .day.muted{opacity:.35}.day.period{background:#D8CFC0;border-color:#B8A88F;font-weight:700}.day.fertile{background:var(--sage-light);border-color:var(--sage);font-weight:700}.day.ovulation{background:var(--sage);color:white;font-weight:800}.day.today{outline:2px solid var(--ink)}
 .sw{display:inline-block;width:14px;height:14px;border:1px solid var(--line);border-radius:4px;background:var(--surface);vertical-align:-2px;margin-right:6px}
@@ -330,7 +340,7 @@ button.pwa-update-note strong{color:var(--sage)}
     </div>
     <div>
       <div class="result"><div class="eyebrow" style="color:#C9D6BF">Your estimate</div><h3 id="resultTitle" style="color:white;margin:6px 0">Add your last period to see your window</h3><p id="resultText">Estimates use a standard cycle calculation. LH tests are more precise — a positive LH usually means ovulation in 12–36 hours, which is your “call your donor / clinic” signal.</p><div class="kpis"><div class="kpi"><span>Predicted ovulation</span><b id="kOv">—</b></div><div class="kpi"><span>Fertile window</span><b id="kFert">—</b></div><div class="kpi"><span>Next period</span><b id="kNext">—</b></div><div class="kpi"><span>Cycle day today</span><b id="kDay">—</b></div></div></div>
-      <div class="card" style="margin-top:16px"><h3 style="margin-top:0" id="calTitle">This month</h3><div style="display:flex;gap:14px;flex-wrap:wrap" class="small"><span><span class="sw period"></span>Period</span><span><span class="sw fertile"></span>Fertile</span><span><span class="sw ovulation"></span>Ovulation</span><span><span class="sw today"></span>Today</span></div><div class="calendar" id="calendar"></div><p class="small">This is an estimate for planning, not contraception and not medical advice. Irregular cycles, stress, illness and postpartum hormones all shift things — talk to your OB/GYN or midwife for personal guidance.</p></div>
+      <div class="card" style="margin-top:16px"><div class="cal-nav"><h3 id="calTitle">This month</h3><div class="cal-nav-btns"><button type="button" class="cal-nav-btn" onclick="navCal(-1)" aria-label="Previous month">&lsaquo;</button><button type="button" class="cal-today-btn" onclick="goTodayCal()">Today</button><button type="button" class="cal-nav-btn" onclick="navCal(1)" aria-label="Next month">&rsaquo;</button></div></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px" class="small"><span><span class="sw period"></span>Period</span><span><span class="sw fertile"></span>Fertile</span><span><span class="sw ovulation"></span>Ovulation</span><span><span class="sw today"></span>Today</span></div><div class="cal-dow" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><div class="calendar" id="calendar"></div><div class="cal-summary" id="calSummary" style="display:none"></div><p class="small">Use the arrows to look back at previous months — or ahead to plan — and see when your period, fertile window, and ovulation fell in each one. Past months are worked out from your last period and typical cycle length, so they&rsquo;re estimates of your pattern, not a record of confirmed ovulation. This is an estimate for planning, not contraception and not medical advice. Irregular cycles, stress, illness and postpartum hormones all shift things — talk to your OB/GYN or midwife for personal guidance.</p></div>
       <div class="card" style="margin-top:16px"><h3 style="margin-top:0">Reading your LH strips, step by step</h3><div class="timeline">
         <div class="tl"><b>Start</b><span>Begin testing a few days before your predicted fertile window — once a day, same time, ideally early afternoon.</span></div>
         <div class="tl"><b>Lines darken</b><span>As the test line approaches the control line, switch to twice a day. You're getting close; this is when logistics get real.</span></div>
@@ -795,24 +805,59 @@ function calcCycle(){
  document.getElementById('resultTitle').textContent='Fertile window: '+fmt(fertS)+' – '+fmt(addDays(ov,1));
  document.getElementById('resultText').textContent='Ovulation is estimated around '+fmt(ov)+'. For donor or clinic timing, start LH strips a few days before '+fmt(fertS)+' and test twice daily as lines darken. A peak LH is your call signal.';
  try{localStorage.setItem('rooted-cycle',JSON.stringify({lp:lp,len:len,plen:plen}));}catch(e){}
- renderCal(start,len,plen,ov,fertS);
+ cycleData={start:start,len:len,plen:plen};
+ calView={y:today.getFullYear(),m:today.getMonth()};
+ renderCal();
 }
-function renderCal(start,len,plen,ov,fertS){
+var calView=null;
+var cycleData=null;
+function ensureCalView(){ if(!calView){var n=new Date(); calView={y:n.getFullYear(),m:n.getMonth()};} }
+function navCal(delta){
+ ensureCalView();
+ calView.m+=delta;
+ if(calView.m<0){calView.m=11;calView.y--;}
+ if(calView.m>11){calView.m=0;calView.y++;}
+ renderCal();
+}
+function goTodayCal(){ var n=new Date(); calView={y:n.getFullYear(),m:n.getMonth()}; renderCal(); }
+function renderCal(){
+ ensureCalView();
  var cal=document.getElementById('calendar');cal.innerHTML='';
- var now=new Date(); var y=now.getFullYear(), m=now.getMonth();
- document.getElementById('calTitle').textContent=now.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+ var y=calView.y, m=calView.m;
+ document.getElementById('calTitle').textContent=new Date(y,m,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
  var first=new Date(y,m,1); var startDay=first.getDay(); var days=new Date(y,m+1,0).getDate();
- var periodEnd=addDays(start,plen-1); var fertEnd=addDays(ov,1); var nextStart=addDays(start,len); var nextEnd=addDays(nextStart,plen-1);
+ var today=new Date();
  function same(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();}
- function between(d,a,b){var t=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();return t>=new Date(a.getFullYear(),a.getMonth(),a.getDate()).getTime()&&t<=new Date(b.getFullYear(),b.getMonth(),b.getDate()).getTime();}
+ var ovInMonth=null;
  for(var i=0;i<startDay;i++){var e=document.createElement('div');e.className='day muted';e.textContent='';cal.appendChild(e);}
  for(var dnum=1;dnum<=days;dnum++){
    var cur=new Date(y,m,dnum); var el=document.createElement('div');el.className='day';el.textContent=dnum;
-   if(between(cur,start,periodEnd)||between(cur,nextStart,nextEnd))el.classList.add('period');
-   else if(between(cur,fertS,fertEnd))el.classList.add('fertile');
-   if(same(cur,ov))el.className='day ovulation';
-   if(same(cur,new Date()))el.classList.add('today');
+   if(cycleData){
+     var curNoon=new Date(y,m,dnum,12,0,0,0);
+     var diff=Math.round((curNoon-cycleData.start)/(1000*60*60*24));
+     var pos=((diff%cycleData.len)+cycleData.len)%cycleData.len;
+     var ovPos=cycleData.len-14;
+     var isOv=(pos===ovPos);
+     var isPeriod=(pos<cycleData.plen);
+     var isFert=(pos>=ovPos-5&&pos<=ovPos+1);
+     if(isOv){el.className='day ovulation'; ovInMonth=new Date(y,m,dnum);}
+     else if(isPeriod)el.classList.add('period');
+     else if(isFert)el.classList.add('fertile');
+   }
+   if(same(cur,today))el.classList.add('today');
    cal.appendChild(el);
+ }
+ var summary=document.getElementById('calSummary');
+ if(summary){
+   if(cycleData&&ovInMonth){
+     summary.innerHTML='<strong style="color:var(--ink)">Ovulation this month:</strong> '+fmt(ovInMonth)+' &nbsp;·&nbsp; <strong style="color:var(--ink)">Fertile window:</strong> '+fmt(addDays(ovInMonth,-5))+' – '+fmt(addDays(ovInMonth,1));
+     summary.style.display='block';
+   } else if(cycleData){
+     summary.innerHTML='No predicted ovulation falls in this month — try the months on either side.';
+     summary.style.display='block';
+   } else {
+     summary.style.display='none';
+   }
  }
 }
 document.getElementById('cycleLen').addEventListener('input',function(){document.getElementById('cycleLenVal').textContent=this.value;});
@@ -828,7 +873,7 @@ function saveLog(){
  try{localStorage.setItem('rooted-logs',JSON.stringify(logs));}catch(e){}
  renderLogs();
 }
-function clearAll(){try{localStorage.removeItem('rooted-logs');localStorage.removeItem('rooted-cycle');}catch(e){} renderLogs(); renderBlankCal(); ['kOv','kFert','kNext','kDay'].forEach(function(id){document.getElementById(id).textContent='—';}); document.getElementById('resultTitle').textContent='Cleared. Add your last period to start again.'; document.getElementById('resultText').textContent='All demo data on this device has been wiped.';}
+function clearAll(){try{localStorage.removeItem('rooted-logs');localStorage.removeItem('rooted-cycle');}catch(e){} renderLogs(); var n=new Date(); calView={y:n.getFullYear(),m:n.getMonth()}; renderBlankCal(); ['kOv','kFert','kNext','kDay'].forEach(function(id){document.getElementById(id).textContent='—';}); document.getElementById('resultTitle').textContent='Cleared. Add your last period to start again.'; document.getElementById('resultText').textContent='All demo data on this device has been wiped.';}
 function checkIn(){
  var v=['cSleep','cMood','cSelf','cSup'].map(function(id){return parseInt(document.getElementById(id).value,10);});
  var avg=(v[0]+v[1]+v[2]+v[3])/4; var box=document.getElementById('checkResult');box.style.display='block';
@@ -880,16 +925,9 @@ document.getElementById('featureForm').addEventListener('submit',function(ev){
  .catch(function(){ err.style.display='block'; });
 });
 function renderBlankCal(){
- var cal=document.getElementById('calendar');cal.innerHTML='';
- var now=new Date(); var y=now.getFullYear(), m=now.getMonth();
- document.getElementById('calTitle').textContent=now.toLocaleDateString('en-US',{month:'long',year:'numeric'});
- var first=new Date(y,m,1); var startDay=first.getDay(); var days=new Date(y,m+1,0).getDate();
- for(var i=0;i<startDay;i++){var e=document.createElement('div');e.className='day muted';cal.appendChild(e);}
- for(var dnum=1;dnum<=days;dnum++){
-   var cur=new Date(y,m,dnum); var el=document.createElement('div');el.className='day';el.textContent=dnum;
-   if(cur.getDate()===now.getDate()&&cur.getMonth()===now.getMonth()&&cur.getFullYear()===now.getFullYear())el.classList.add('today');
-   cal.appendChild(el);
- }
+ cycleData=null;
+ ensureCalView();
+ renderCal();
 }
 // init
 (function(){

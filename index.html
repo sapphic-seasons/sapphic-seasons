@@ -790,19 +790,20 @@ showMood('cozy',document.querySelector('#view-music .tab'));
 
 function fmt(d){return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}
 function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function fertileWindow(ov){return {start:addDays(ov,-5),end:new Date(ov)};}
 function calcCycle(){
  var lp=document.getElementById('lastPeriod').value; if(!lp){return;}
  var len=parseInt(document.getElementById('cycleLen').value,10);
  var plen=parseInt(document.getElementById('periodLen').value,10)||5;
  var start=new Date(lp+'T12:00:00');
- var ov=addDays(start,len-14); var fertS=addDays(ov,-5); var next=addDays(start,len);
+ var ov=addDays(start,len-14); var fw=fertileWindow(ov); var fertS=fw.start; var next=addDays(start,len);
  var today=new Date(); today.setHours(12,0,0,0);
  var cycleDay=Math.floor((today-start)/(1000*60*60*24))+1;
  document.getElementById('kOv').textContent=fmt(ov);
- document.getElementById('kFert').textContent=fmt(fertS)+' – '+fmt(ov);
+ document.getElementById('kFert').textContent=fmt(fw.start)+' – '+fmt(fw.end);
  document.getElementById('kNext').textContent=fmt(next);
  document.getElementById('kDay').textContent=(cycleDay>=1&&cycleDay<=len+7)?('Day '+cycleDay):'—';
- document.getElementById('resultTitle').textContent='Fertile window: '+fmt(fertS)+' – '+fmt(addDays(ov,1));
+ document.getElementById('resultTitle').textContent='Fertile window: '+fmt(fw.start)+' – '+fmt(fw.end);
  document.getElementById('resultText').textContent='Ovulation is estimated around '+fmt(ov)+'. For donor or clinic timing, start LH strips a few days before '+fmt(fertS)+' and test twice daily as lines darken. A peak LH is your call signal.';
  try{localStorage.setItem('rooted-cycle',JSON.stringify({lp:lp,len:len,plen:plen}));}catch(e){}
  cycleData={start:start,len:len,plen:plen};
@@ -839,7 +840,7 @@ function renderCal(){
      var ovPos=cycleData.len-14;
      var isOv=(pos===ovPos);
      var isPeriod=(pos<cycleData.plen);
-     var isFert=(pos>=ovPos-5&&pos<=ovPos+1);
+     var isFert=(pos>=ovPos-5&&pos<=ovPos);
      if(isOv){el.className='day ovulation'; ovInMonth=new Date(y,m,dnum);}
      else if(isPeriod)el.classList.add('period');
      else if(isFert)el.classList.add('fertile');
@@ -850,7 +851,8 @@ function renderCal(){
  var summary=document.getElementById('calSummary');
  if(summary){
    if(cycleData&&ovInMonth){
-     summary.innerHTML='<strong style="color:var(--ink)">Ovulation this month:</strong> '+fmt(ovInMonth)+' &nbsp;·&nbsp; <strong style="color:var(--ink)">Fertile window:</strong> '+fmt(addDays(ovInMonth,-5))+' – '+fmt(addDays(ovInMonth,1));
+     var calFw=fertileWindow(ovInMonth);
+     summary.innerHTML='<strong style="color:var(--ink)">Ovulation this month:</strong> '+fmt(ovInMonth)+' &nbsp;·&nbsp; <strong style="color:var(--ink)">Fertile window:</strong> '+fmt(calFw.start)+' – '+fmt(calFw.end);
      summary.style.display='block';
    } else if(cycleData){
      summary.innerHTML='No predicted ovulation falls in this month — try the months on either side.';

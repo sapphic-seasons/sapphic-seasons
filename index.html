@@ -125,7 +125,11 @@ label{font-size:.88rem;font-weight:600;display:block;margin-bottom:6px}
 .sw.fertile{background:var(--sage-light);border-color:var(--sage)}
 .sw.ovulation{background:var(--sage)}
 .sw.today{outline:2px solid var(--ink)}
-.logitem{border-top:1px solid var(--line);padding:10px 0;font-size:.92rem}
+.logitem{border-top:1px solid var(--line);padding:10px 0;font-size:.92rem;display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.logitem-main{flex:1;min-width:0}
+.log-del{flex:none;background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 11px;font:inherit;font-size:.82rem;font-weight:600;cursor:pointer;line-height:1.2}
+.log-del:hover{border-color:#9C4A2F;color:#9C4A2F}
+.log-del.confirm{border-color:#9C4A2F;background:#9C4A2F;color:#fff}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .tab{padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600;font:inherit}
 .tab.active{background:var(--sage);color:white;border-color:var(--sage)}
@@ -867,7 +871,26 @@ function getLogs(){try{return JSON.parse(localStorage.getItem('rooted-logs')||'[
 function renderLogs(){
  var logs=getLogs(); var box=document.getElementById('logList');
  if(!logs.length){box.innerHTML='<p class="small">No logs yet on this device.</p>';return;}
- box.innerHTML='<h4 style="margin:8px 0">Recent logs (this device only)</h4>'+logs.slice(-5).reverse().map(function(l){return '<div class="logitem"><strong>'+l.date+'</strong> — '+(l.flow||'—')+' · LH: '+(l.lh||'—')+' · '+(l.mood||'')+(l.note?'<br><span class="small">'+l.note.replace(/</g,'&lt;')+'</span>':'')+'</div>';}).join('');
+ var html='<h4 style="margin:8px 0 4px">Your logs (this device only)</h4><p class="small" style="margin:0 0 4px">Tap Delete on any entry to remove just that date.</p>';
+ for(var i=logs.length-1;i>=0;i--){
+   var l=logs[i];
+   var noteHtml=l.note?'<br><span class="small">'+String(l.note).replace(/</g,'&lt;')+'</span>':'';
+   html+='<div class="logitem"><div class="logitem-main"><strong>'+l.date+'</strong> — '+(l.flow||'—')+' · LH: '+(l.lh||'—')+' · '+(l.mood||'')+noteHtml+'</div><button type="button" class="log-del" data-del-idx="'+i+'" onclick="deleteLog(this,'+i+')" aria-label="Delete log for '+l.date+'">Delete</button></div>';
+ }
+ box.innerHTML=html;
+}
+function deleteLog(btn,idx){
+ // Two-step confirm in-page (no browser confirm dialog): first tap arms it, second tap deletes.
+ if(!btn.dataset.armed){
+   btn.dataset.armed='1'; btn.textContent='Confirm?'; btn.classList.add('confirm');
+   setTimeout(function(){ if(btn.isConnected){ delete btn.dataset.armed; btn.textContent='Delete'; btn.classList.remove('confirm'); } },3000);
+   return;
+ }
+ var logs=getLogs();
+ if(idx<0||idx>=logs.length)return;
+ logs.splice(idx,1);
+ try{localStorage.setItem('rooted-logs',JSON.stringify(logs));}catch(e){}
+ renderLogs();
 }
 function saveLog(){
  var date=document.getElementById('logDate').value||new Date().toISOString().slice(0,10);

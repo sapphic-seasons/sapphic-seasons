@@ -330,10 +330,11 @@ button.pwa-update-note strong{color:var(--sage)}
       <div class="field"><label for="cycleLen">Typical cycle length: <span id="cycleLenVal">28</span> days</label><input type="range" id="cycleLen" min="21" max="40" value="28"></div>
       <div class="field"><label for="periodLen">Period length (days)</label><input type="number" id="periodLen" min="2" max="10" value="5"></div>
       <button class="btn sage" style="width:100%;justify-content:center" onclick="calcCycle()">Calculate my window</button>
-      <p class="small">Saves in this browser only — use Clear below to wipe it.</p>
+      <p class="small">Your days update as soon as you change a date or length above. Saves in this browser only — use Clear below to wipe it.</p>
       <hr style="border:none;border-top:1px solid var(--line);margin:18px 0">
       <h3>Log today</h3>
       <div class="field"><label for="logDate">Date</label><input type="date" id="logDate"></div>
+      <button type="button" class="btn secondary" style="width:100%;justify-content:center;margin-bottom:14px" onclick="setPeriodStartFromLog()">This was day 1 of my period — update my days</button>
       <div class="field"><label for="flow">Flow</label><select id="flow"><option value="">—</option><option>Spotting</option><option>Light</option><option>Medium</option><option>Heavy</option><option>None</option></select></div>
       <div class="field"><label for="lh">LH / ovulation test</label><select id="lh"><option value="">—</option><option>Negative</option><option>High</option><option>Peak / Positive</option><option>Not tested</option></select></div>
       <div class="field"><label for="mood">How you feel today</label><select id="mood"><option value="">—</option><option>Steady</option><option>Tired</option><option>Crampy</option><option>Hopeful</option><option>Anxious</option><option>Low</option></select></div>
@@ -800,24 +801,43 @@ showMood('cozy',document.querySelector('#view-music .tab'));
 function fmt(d){return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}
 function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x;}
 function fertileWindow(ov){return {start:addDays(ov,-5),end:new Date(ov)};}
-function calcCycle(){
+function calcCycle(keepCalView){
  var lp=document.getElementById('lastPeriod').value; if(!lp){return;}
  var len=parseInt(document.getElementById('cycleLen').value,10);
  var plen=parseInt(document.getElementById('periodLen').value,10)||5;
+ if(!len||len<15||len>60)return;
  var start=new Date(lp+'T12:00:00');
- var ov=addDays(start,len-14); var fw=fertileWindow(ov); var fertS=fw.start; var next=addDays(start,len);
+ if(isNaN(start.getTime()))return;
  var today=new Date(); today.setHours(12,0,0,0);
- var cycleDay=Math.floor((today-start)/(1000*60*60*24))+1;
+ /* Roll forward whole cycles from the date entered, so the estimate
+    always describes the cycle you're in now — entering a start date
+    from last month no longer leaves a past fertile window on screen
+    while the calendar has already moved on. */
+ var dayMs=1000*60*60*24;
+ var cyclesElapsed=(today>=start)?Math.floor((today-start)/(len*dayMs)):0;
+ var cycleStart=addDays(start,cyclesElapsed*len);
+ var ov=addDays(cycleStart,len-14); var fw=fertileWindow(ov); var fertS=fw.start; var next=addDays(cycleStart,len);
+ var cycleDay=Math.floor((today-cycleStart)/dayMs)+1;
  document.getElementById('kOv').textContent=fmt(ov);
  document.getElementById('kFert').textContent=fmt(fw.start)+' – '+fmt(fw.end);
  document.getElementById('kNext').textContent=fmt(next);
- document.getElementById('kDay').textContent=(cycleDay>=1&&cycleDay<=len+7)?('Day '+cycleDay):'—';
+ document.getElementById('kDay').textContent=(today>=start&&cycleDay>=1&&cycleDay<=len)?('Day '+cycleDay):'—';
  document.getElementById('resultTitle').textContent='Fertile window: '+fmt(fw.start)+' – '+fmt(fw.end);
- document.getElementById('resultText').textContent='Ovulation is estimated around '+fmt(ov)+'. For donor or clinic timing, start LH strips a few days before '+fmt(fertS)+' and test twice daily as lines darken. A peak LH is your call signal.';
+ document.getElementById('resultText').textContent='Counting from '+fmt(cycleStart)+' as day 1, ovulation is estimated around '+fmt(ov)+'. For donor or clinic timing, start LH strips a few days before '+fmt(fertS)+' and test twice daily as lines darken. A peak LH is your call signal.';
  try{localStorage.setItem('rooted-cycle',JSON.stringify({lp:lp,len:len,plen:plen}));}catch(e){}
  cycleData={start:start,len:len,plen:plen};
- calView={y:today.getFullYear(),m:today.getMonth()};
+ if(!keepCalView||!calView)calView={y:today.getFullYear(),m:today.getMonth()};
  renderCal();
+}
+function setPeriodStartFromLog(){
+ var d=document.getElementById('logDate').value;
+ if(!d){var n=new Date();d=n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)+'-'+('0'+n.getDate()).slice(-2);document.getElementById('logDate').value=d;}
+ document.getElementById('lastPeriod').value=d;
+ var start=new Date(d+'T12:00:00');
+ if(!isNaN(start.getTime()))calView={y:start.getFullYear(),m:start.getMonth()};
+ calcCycle(true);
+ var title=document.getElementById('resultTitle');
+ if(title){var r=title.getBoundingClientRect();if(r.top<0||r.bottom>window.innerHeight)title.scrollIntoView({behavior:'smooth',block:'center'});}
 }
 var calView=null;
 var cycleData=null;
@@ -871,7 +891,13 @@ function renderCal(){
    }
  }
 }
-document.getElementById('cycleLen').addEventListener('input',function(){document.getElementById('cycleLenVal').textContent=this.value;});
+document.getElementById('cycleLen').addEventListener('input',function(){document.getElementById('cycleLenVal').textContent=this.value;calcCycle(true);});
+/* Changing the period start (or period length) updates every day on
+   screen right away — no separate Calculate tap needed. */
+['input','change'].forEach(function(ev){
+ document.getElementById('lastPeriod').addEventListener(ev,function(){calcCycle(true);});
+ document.getElementById('periodLen').addEventListener(ev,function(){calcCycle(true);});
+});
 function getLogs(){try{return JSON.parse(localStorage.getItem('rooted-logs')||'[]');}catch(e){return[];}}
 function renderLogs(){
  var logs=getLogs(); var box=document.getElementById('logList');
@@ -903,7 +929,7 @@ function saveLog(){
  try{localStorage.setItem('rooted-logs',JSON.stringify(logs));}catch(e){}
  renderLogs();
 }
-function clearAll(){try{localStorage.removeItem('rooted-logs');localStorage.removeItem('rooted-cycle');}catch(e){} renderLogs(); var n=new Date(); calView={y:n.getFullYear(),m:n.getMonth()}; renderBlankCal(); ['kOv','kFert','kNext','kDay'].forEach(function(id){document.getElementById(id).textContent='—';}); document.getElementById('resultTitle').textContent='Cleared. Add your last period to start again.'; document.getElementById('resultText').textContent='All demo data on this device has been wiped.';}
+function clearAll(){try{localStorage.removeItem('rooted-logs');localStorage.removeItem('rooted-cycle');}catch(e){} document.getElementById('lastPeriod').value=''; renderLogs(); var n=new Date(); calView={y:n.getFullYear(),m:n.getMonth()}; renderBlankCal(); ['kOv','kFert','kNext','kDay'].forEach(function(id){document.getElementById(id).textContent='—';}); document.getElementById('resultTitle').textContent='Cleared. Add your last period to start again.'; document.getElementById('resultText').textContent='All demo data on this device has been wiped.';}
 function checkIn(){
  var v=['cSleep','cMood','cSelf','cSup'].map(function(id){return parseInt(document.getElementById(id).value,10);});
  var avg=(v[0]+v[1]+v[2]+v[3])/4; var box=document.getElementById('checkResult');box.style.display='block';
@@ -961,7 +987,7 @@ function renderBlankCal(){
 }
 // init
 (function(){
- var today=new Date().toISOString().slice(0,10); document.getElementById('logDate').value=today;
+ var _n=new Date(); var today=_n.getFullYear()+'-'+('0'+(_n.getMonth()+1)).slice(-2)+'-'+('0'+_n.getDate()).slice(-2); document.getElementById('logDate').value=today;
  try{var saved=JSON.parse(localStorage.getItem('rooted-cycle')||'null'); if(saved){document.getElementById('lastPeriod').value=saved.lp;document.getElementById('cycleLen').value=saved.len;document.getElementById('cycleLenVal').textContent=saved.len;document.getElementById('periodLen').value=saved.plen;calcCycle();}else{renderBlankCal();}}catch(e){renderBlankCal();}
  renderLogs();
  var h=(location.hash||'').replace('#','');
